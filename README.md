@@ -1,31 +1,14 @@
-# ByeBlock (Manifest V3)
+# byeblock-mv3
 
-ByeBlock unblocks geoblocked tracks on SoundCloud by routing geoblocked `api-v2.soundcloud.com` metadata and HLS/progressive stream URL requests through your own self-hosted US-region Vercel proxy (`iad1`). Audio itself still streams directly from SoundCloud's CDN (`sndcdn.com`).
+Manifest V3 port of [jariz/byeblock](https://github.com/jariz/byeblock) for modern SoundCloud (`api-v2.soundcloud.com`). It detects geoblocked tracks and re-fetches their metadata and HLS/progressive stream URLs through a self-hosted US-region (`iad1`) Vercel proxy while audio still streams directly from SoundCloud's CDN.
 
-## Attribution
-
-Based on the original [jariz/byeblock](https://github.com/jariz/byeblock) Chrome extension by Jari Zwarts, licensed under the MIT License (see [LICENSE.md](LICENSE.md)).
+Original project by Jari Zwarts, MIT licensed (see [LICENSE.md](LICENSE.md)).
 
 ## Setup
 
-### 1. Deploy the US-Region Proxy
+1. **Deploy the proxy** (`/proxy` only allows HTTPS requests to `*.soundcloud.com` and `*.sndcdn.com`):
 
-Deploy the `/proxy` serverless function to your own Vercel account with one click:
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/ASdsdfeghr/byeblock-mv3/tree/main/proxy)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/ASdsdfeghr/byeblock-mv3/tree/main/proxy)
-
-> The proxy is pinned to US East (`iad1`) via `proxy/vercel.json` and only allows HTTPS requests to `*.soundcloud.com` and `*.sndcdn.com`.
-
-Copy your deployed Vercel URL (for example, `https://your-proxy.vercel.app`).
-
-### 2. Load the Extension in Chrome
-
-1. Download or clone this repository.
-2. Open `chrome://extensions` in Chrome and enable **Developer mode** (top-right).
-3. Click **Load unpacked** and select the repository root folder.
-
-### 3. Configure the Proxy URL
-
-1. Click the **ByeBlock** icon in the Chrome toolbar.
-2. Paste your deployed Vercel proxy URL into the input field and click **Save**.
-3. Open [SoundCloud](https://soundcloud.com) and play a geoblocked track.
+2. **Load the extension**: clone or download this repo, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the repo root.
+3. **Set your proxy URL**: click the ByeBlock toolbar icon, paste your deployed Vercel URL, and click **Save**.

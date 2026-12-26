@@ -2,12 +2,13 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept, Range, User-Agent",
-  "Access-Control-Expose-Headers": "Content-Type, Content-Range"
+  "Access-Control-Expose-Headers": "Content-Type, Content-Range, X-ByeBlock-Region"
 };
 
 const DEFAULT_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+// Strip hop-by-hop and encoding headers since Node's fetch already decompresses the body.
 const STRIPPED_RESPONSE_HEADERS = new Set([
   "content-encoding",
   "content-length",
@@ -50,7 +51,8 @@ function jsonResponse(body, status = 200) {
     headers: {
       ...CORS_HEADERS,
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      "X-ByeBlock-Region": process.env.VERCEL_REGION || "unknown"
     }
   });
 }
@@ -77,25 +79,19 @@ async function handleProxy(request) {
     );
   }
 
+  // Avoid forwarding location-leaking headers (cookie, client IP, Accept-Language).
   const upstreamHeaders = new Headers();
-  const forwardHeaders = [
-    "authorization",
-    "accept",
-    "accept-language",
-    "range"
-  ];
 
-  for (const name of forwardHeaders) {
-    const value = request.headers.get(name);
-    if (value) {
-      upstreamHeaders.set(name, value);
-    }
+  const authHeader = request.headers.get("authorization");
+  if (authHeader) {
+    upstreamHeaders.set("authorization", authHeader);
   }
 
   upstreamHeaders.set(
-    "user-agent",
-    request.headers.get("user-agent") || DEFAULT_USER_AGENT
+    "accept",
+    request.headers.get("accept") || "application/json, text/javascript, */*; q=0.01"
   );
+  upstreamHeaders.set("user-agent", DEFAULT_USER_AGENT);
   upstreamHeaders.set("accept-encoding", "identity");
   upstreamHeaders.set("origin", "https://soundcloud.com");
   upstreamHeaders.set("referer", "https://soundcloud.com/");
@@ -119,6 +115,7 @@ async function handleProxy(request) {
       responseHeaders.set(key, value);
     }
     responseHeaders.set("Cache-Control", "no-store");
+    responseHeaders.set("X-ByeBlock-Region", process.env.VERCEL_REGION || "unknown");
 
     const bodyBuffer =
       request.method === "HEAD" ? null : await upstreamResponse.arrayBuffer();

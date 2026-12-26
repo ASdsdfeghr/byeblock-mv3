@@ -1,10 +1,4 @@
-/**
- * ByeBlock Manifest V3 Service Worker.
- *
- * Manages extension settings in chrome.storage.sync and relays SoundCloud
- * api-v2/media requests through the user's configured US Vercel proxy so
- * requests are not blocked by SoundCloud's page Content-Security-Policy.
- */
+// Relays proxy fetches from the service worker so SoundCloud's page CSP doesn't block them.
 
 const DEFAULT_SETTINGS = {
     enabled: true,
@@ -104,7 +98,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
             const requestUrl = `${proxyEndpoint}?url=${encodeURIComponent(message.url)}`;
             const forwardHeaders = new Headers();
-            const allowedHeaders = ["authorization", "accept", "accept-language"];
+            const allowedHeaders = ["authorization", "accept"];
 
             if (message.headers && typeof message.headers === "object") {
                 for (const [key, value] of Object.entries(message.headers)) {
@@ -125,6 +119,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
                 status: response.status,
                 statusText: response.statusText,
                 contentType: response.headers.get("content-type") || "application/json; charset=utf-8",
+                region: response.headers.get("x-byeblock-region") || "unknown",
                 body
             });
         } catch (error) {

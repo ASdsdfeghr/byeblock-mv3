@@ -1,9 +1,4 @@
-/**
- * ByeBlock ISOLATED-world content script bridge.
- *
- * Syncs chrome.storage.sync settings into the MAIN-world byeblock.js script
- * and relays proxy requests through the MV3 background service worker.
- */
+// Bridges chrome.storage.sync and background proxy fetches to the MAIN-world script.
 (function () {
     const BRIDGE_SOURCE = "byeblock-bridge";
     const PAGE_SOURCE = "byeblock-page";

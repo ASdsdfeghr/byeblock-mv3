@@ -1,7 +1,4 @@
-/**
- * ByeBlock MAIN-world interceptor for modern SoundCloud (api-v2.soundcloud.com).
- * Original extension by Jari Zwarts (2016); modernized for MV3 + api-v2.
- */
+// Intercepts api-v2.soundcloud.com requests in the page's MAIN world.
 (function () {
     if (window.__byeblockInitialized) {
         return;
@@ -66,7 +63,7 @@
                 return parsed;
             }
         } catch {
-            // Ignore invalid URLs.
+            return null;
         }
         return null;
     }
@@ -136,25 +133,32 @@
             return false;
         }
 
-        if (obj.policy === "BLOCK") {
+        const policy = typeof obj.policy === "string" ? obj.policy.toUpperCase() : "";
+        if (policy === "BLOCK" || obj.blocked === true) {
             return true;
         }
 
-        if (obj.policy === "SNIP" && obj.blocked === true) {
+        if (
+            obj.kind === "track" &&
+            obj.media &&
+            Array.isArray(obj.media.transcodings) &&
+            obj.media.transcodings.length === 0
+        ) {
             return true;
         }
 
         return false;
     }
 
-    function collectBlockedTrackIds(node, ids = new Set(), depth = 0) {
-        if (!node || typeof node !== "object" || depth > 8) {
+    function collectBlockedTrackIds(node, ids = new Set(), depth = 0, seen = new Set()) {
+        if (!node || typeof node !== "object" || depth > 10 || seen.has(node)) {
             return ids;
         }
+        seen.add(node);
 
         if (Array.isArray(node)) {
             for (const item of node) {
-                collectBlockedTrackIds(item, ids, depth + 1);
+                collectBlockedTrackIds(item, ids, depth + 1, seen);
             }
             return ids;
         }
@@ -163,40 +167,47 @@
             ids.add(String(node.id));
         }
 
-        for (const key of ["collection", "tracks", "track", "origin", "items"]) {
-            if (node[key] && typeof node[key] === "object") {
-                collectBlockedTrackIds(node[key], ids, depth + 1);
+        for (const value of Object.values(node)) {
+            if (value && typeof value === "object") {
+                collectBlockedTrackIds(value, ids, depth + 1, seen);
             }
         }
 
         return ids;
     }
 
-    function recordUnblockedTracks(node, previouslyBlockedIds, depth = 0) {
-        if (!node || typeof node !== "object" || depth > 8) {
-            return;
+    function recordUnblockedTracks(node, previouslyBlockedIds, policyStats = {}, depth = 0, seen = new Set()) {
+        if (!node || typeof node !== "object" || depth > 10 || seen.has(node)) {
+            return policyStats;
         }
+        seen.add(node);
 
         if (Array.isArray(node)) {
             for (const item of node) {
-                recordUnblockedTracks(item, previouslyBlockedIds, depth + 1);
+                recordUnblockedTracks(item, previouslyBlockedIds, policyStats, depth + 1, seen);
             }
-            return;
+            return policyStats;
         }
 
         if (
             (typeof node.id === "number" || typeof node.id === "string") &&
             previouslyBlockedIds.has(String(node.id)) &&
-            node.policy !== "BLOCK"
+            typeof node.policy === "string"
         ) {
-            unblockedTrackIds.add(String(node.id));
-        }
-
-        for (const key of ["collection", "tracks", "track", "origin", "items"]) {
-            if (node[key] && typeof node[key] === "object") {
-                recordUnblockedTracks(node[key], previouslyBlockedIds, depth + 1);
+            const policy = node.policy.toUpperCase();
+            policyStats[policy] = (policyStats[policy] || 0) + 1;
+            if (policy !== "BLOCK") {
+                unblockedTrackIds.add(String(node.id));
             }
         }
+
+        for (const value of Object.values(node)) {
+            if (value && typeof value === "object") {
+                recordUnblockedTracks(value, previouslyBlockedIds, policyStats, depth + 1, seen);
+            }
+        }
+
+        return policyStats;
     }
 
     function buildFetchResponse(proxied) {
@@ -226,7 +237,6 @@
             return false;
         }
 
-        // Reject proxy-generated error payloads.
         if (typeof parsed.error === "string" && Object.keys(parsed).length === 1) {
             return false;
         }
@@ -319,7 +329,6 @@
 
         const mediaTrackId = getMediaTrackId(parsedUrl);
 
-        // Route HLS/progressive stream URL resolution through the US proxy for unblocked tracks.
         if (mediaTrackId) {
             if (unblockedTrackIds.has(mediaTrackId)) {
                 const proxied = await proxyFetch(parsedUrl.toString(), headers);
@@ -343,7 +352,7 @@
             return directResponse;
         }
 
-        // For track/playlist/resolve metadata, run direct first and only proxy if geoblocked tracks appear.
+        // Only hit the proxy if the direct response contains geoblocked tracks.
         const directResponse = await originalFetch(input, init);
         const contentType = directResponse.headers.get("content-type") || "";
         if (!contentType.includes("application/json")) {
@@ -363,7 +372,7 @@
         }
 
         console.log(
-            "[ByeBlock] Detected geoblocked track(s):",
+            `[ByeBlock] Detected ${blockedIds.size} geoblocked track(s) on ${parsedUrl.pathname}:`,
             Array.from(blockedIds).join(", "),
             "— re-fetching via US proxy..."
         );
@@ -374,13 +383,18 @@
             return directResponse;
         }
 
-        recordUnblockedTracks(proxiedJson, blockedIds);
+        const policyStats = recordUnblockedTracks(proxiedJson, blockedIds);
+        const summary = Object.entries(policyStats)
+            .map(([policy, count]) => `${policy}=${count}`)
+            .join(", ") || "none matched";
+        console.log(
+            `[ByeBlock] Proxy policies for ${parsedUrl.pathname} (region: ${proxied.region || "unknown"}): ${summary}`
+        );
         return buildFetchResponse(proxied);
     }
 
     window.fetch = byeblockFetch;
 
-    // Also wrap XMLHttpRequest for SoundCloud api-v2 GET requests.
     const OriginalXHR = window.XMLHttpRequest;
     const originalOpen = OriginalXHR.prototype.open;
     const originalSetRequestHeader = OriginalXHR.prototype.setRequestHeader;
