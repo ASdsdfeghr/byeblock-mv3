@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "ByeBlock: SoundCloud Geoblocking Remover",
+  "short_name": "ByeBlock",
+  "author": "Jari Zwarts",
+  "homepage_url": "https://jari.io",
+  "description": "ByeBlock attempts to stream tracks through other countries when they are blocked in your own country.",
+  "version": "2.0.0",
+  "minimum_chrome_version": "111",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "*://soundcloud.com/*",
+    "*://*.soundcloud.com/*",
+    "*://a-v2.sndcdn.com/*"
+  ],
+  "action": {
+    "default_title": "ByeBlock",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "128": "128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://soundcloud.com/*",
+        "*://*.soundcloud.com/*"
+      ],
+      "js": ["content-bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://soundcloud.com/*",
+        "*://*.soundcloud.com/*"
+      ],
+      "js": ["byeblock.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["byeblock.js"],
+      "matches": [
+        "*://soundcloud.com/*",
+        "*://*.soundcloud.com/*"
+      ]
+    }
+  ],
+  "icons": {
+    "512": "512.png",
+    "128": "128.png"
+  }
+}

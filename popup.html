@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByeBlock Settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="brand">
+        <img src="128.png" alt="ByeBlock" class="logo" width="24" height="24">
+        <h1>ByeBlock</h1>
+      </div>
+      <span id="statusBadge" class="badge badge-muted">Loading...</span>
+    </header>
+
+    <section class="row toggle-row">
+      <div>
+        <label for="enabledToggle" class="label">Enable ByeBlock</label>
+        <p class="hint">Unblock geoblocked SoundCloud tracks via your US proxy.</p>
+      </div>
+      <label class="switch" aria-label="Enable ByeBlock">
+        <input type="checkbox" id="enabledToggle">
+        <span class="slider"></span>
+      </label>
+    </section>
+
+    <form id="settingsForm" class="form" novalidate>
+      <label for="proxyUrlInput" class="label">Vercel Proxy URL</label>
+      <input
+        type="url"
+        id="proxyUrlInput"
+        class="input"
+        placeholder="https://your-proxy.vercel.app"
+        autocomplete="off"
+        spellcheck="false"
+      >
+      <p class="hint">Base URL of your deployed <code>/proxy</code> Vercel app.</p>
+
+      <div class="actions">
+        <button type="submit" id="saveButton" class="button">Save</button>
+      </div>
+      <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

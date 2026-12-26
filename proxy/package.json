@@ -1,0 +1,7 @@
+{
+  "name": "byeblock-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "US-region Vercel serverless proxy for ByeBlock SoundCloud geoblocking remover"
+}
